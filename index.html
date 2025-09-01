@@ -379,7 +379,7 @@
         function spikeAffectWeather() {
             showStep(
                 '處理步驟',
-                '1. 如與特報發布、極端值或輿情相關，請先將該狀況與<strong class="red">預報中心</strong>(分機1234)討論，決議是否關閉官網上該項狀態。<br>2. 如須關閉，請關閉該氣象要素狀態為「<strong>2</strong>」(儀器調校中)，經檢視儀器正常、後續資料正確後，至<strong>165[觀測資料]</strong>選項手動修改該筆錯誤觀測資料為<strong>-999「無觀測」</strong>，則可開啟測站狀態為「<strong>1</strong>」(normal)，並將過程處理情形<strong class="red">通報監測席</strong>。',
+                '1. 如與特報發布、極端值或輿情相關，請先將該狀況與<strong class="red">預報中心</strong>(分機1234)討論，決議是否關閉官網上該項狀態。<br>2. 如須關閉，請關閉該氣象要素狀態為「<strong>2</strong>」(儀器調校中)，經檢視儀器正常、後續資料正確後，至<strong>165[觀測資料]</strong>選項手動修改該筆錯誤觀測資料為<strong>-999「無觀測」</strong>，則可開啟測站狀態為「<strong>1</strong>」(正常)，並將過程處理情形<strong class="red">通報監測席</strong>。',
                 []
             );
             breadcrumbHistory.push('處理步驟');
@@ -506,7 +506,7 @@
         function dataIntermittent() {
             showStep(
                 '處理步驟',
-                '單一測站24小時測報率低於80% (測報率=有效(有資料)筆數/總筆數*100%)，<strong class="red">通報監測席</strong>。<br><br><strong>資料斷續/缺漏判定標準</strong><br>• 依官網24小時測報率判斷，低於80%才<strong class="red">通報</strong><br>• 十分鐘1筆站點(如農業站)，缺漏29筆(含)以上可<strong class="red">通報</strong><br>• 每小時1筆站點(如自動站)，缺漏5筆(含)以上可<strong class="red">通報</strong><br>• <strong class="red">通報</strong>時請註明測報率，如「XX站過去24小時測報率約XX%」<br>• 資料斷續<strong class="red">通報</strong>一天一站限<strong class="red">通報</strong>一筆',
+                '單一測站24小時測報率低於80% (測報率=有效(有資料)筆數/總筆數*100%)，<strong class="red">通報監測席</strong>。<br><br><strong>資料斷續/缺漏判定標準</strong><br>• 依官網24小時測報率判斷，<strong class="red">低於80%才通報</strong><br>• 十分鐘1筆站點(如農業站)，缺漏29筆(含)以上可通報<br>• 每小時1筆站點(如自動站)，缺漏5筆(含)以上可通報<br>• 通報時請註明測報率，如「XX站過去24小時測報率約XX%」<br>• 資料斷續通報一天一站限通報一筆',
                 []
             );
             breadcrumbHistory.push('處理步驟');
