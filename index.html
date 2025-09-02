@@ -237,22 +237,45 @@
         let historyStack = [];
         let breadcrumbHistory = [];
 
+        function startSOP() {
+            historyStack = [];
+            breadcrumbHistory = [];
+            showStep(
+                '選擇站點類型',
+                '請選擇異常發生的站點類型（人工站或非人工站）。',
+                [
+                    { label: '人工站 (46xxx)', action: 'manualStation()' },
+                    { label: '非人工站 (自動站、雨量站等)', action: 'autoStation()' }
+                ],
+                '<strong>165選項</strong>：0(暫不提供)、1(正常)、2(儀器調校中)、3(儀器維修中)、4(儀器待修中)、5(站點遷移中)。-999：無觀測 / -990：無資料。<br>修改<strong>165</strong>時，請於群組回報統一格式，如「XX氣象站於114/04/04 10:00修改天氣狀態為2」。'
+            );
+        }
+
         function showStep(title, description, buttons = [], note = '') {
             const content = document.getElementById('content');
             const breadcrumbs = document.getElementById('breadcrumbs');
 
-            // Save current state before displaying new step
+            // 儲存當前步驟到歷史紀錄
             historyStack.push({ title, description, buttons, note });
+
+            // 處理麵包屑歷史紀錄，僅在非回溯時才新增
+            if (breadcrumbHistory.length === 0 || breadcrumbHistory[breadcrumbHistory.length - 1] !== title) {
+                breadcrumbHistory.push(title);
+            }
             
-            // Update breadcrumbs
+            // 更新麵包屑顯示
             const path = breadcrumbHistory.map((step, index) => {
-                const stepAction = `goBackToStep(${index})`;
-                return `<a onclick="${stepAction}">${step}</a>`;
+                if (index === breadcrumbHistory.length - 1) {
+                    return step;
+                } else {
+                    const stepAction = `goBackToStep(${index})`;
+                    return `<a onclick="${stepAction}">${step}</a>`;
+                }
             }).join(' > ');
             
-            breadcrumbs.innerHTML = path + (breadcrumbHistory.length > 0 ? ' > ' : '') + title;
+            breadcrumbs.innerHTML = path;
 
-            // Display content
+            // 顯示內容
             content.innerHTML = `
                 <h2>${title}</h2>
                 <p class="step">${description}</p>
@@ -266,33 +289,28 @@
 
         function goBack() {
             if (historyStack.length > 1) {
-                historyStack.pop();
+                historyStack.pop(); 
                 breadcrumbHistory.pop();
-                const prev = historyStack.pop();
+                const prev = historyStack[historyStack.length - 1]; 
                 showStep(prev.title, prev.description, prev.buttons, prev.note);
+                historyStack.pop(); 
             }
         }
 
         function goBackToStep(index) {
-            historyStack = historyStack.slice(0, index + 1);
+            historyStack = historyStack.slice(0, index);
             breadcrumbHistory = breadcrumbHistory.slice(0, index);
-            const targetStep = historyStack.pop();
-            showStep(targetStep.title, targetStep.description, targetStep.buttons, targetStep.note);
-        }
+            const targetStep = historyStack[historyStack.length - 1] || { 
+                title: '氣象站轉型監測預報席作業SOP (v114.08) - 異常狀況處理互動決策樹', 
+                description: '點選下方按鈕開始，按照異常狀況一步一步選擇。參考PDF頁面5-7的決策樹。', 
+                buttons: [{ label: '開始SOP', action: 'startSOP()' }]
+            };
 
-        function startSOP() {
-            historyStack = [];
-            breadcrumbHistory = [];
-            showStep(
-                '選擇站點類型',
-                '請選擇異常發生的站點類型（人工站或非人工站）。',
-                [
-                    { label: '人工站 (46xxx)', action: 'manualStation()' },
-                    { label: '非人工站 (自動站、雨量站等)', action: 'autoStation()' }
-                ],
-                '<strong>165選項</strong>：0(暫不提供)、1(正常)、2(儀器調校中)、3(儀器維修中)、4(儀器待修中)、5(站點遷移中)。-999：無觀測 / -990：無資料。<br>修改<strong>165</strong>時，請於群組回報統一格式，如「XX氣象站於114/04/04 10:00修改天氣狀態為2」。'
-            );
-            breadcrumbHistory.push('選擇站點類型');
+            if (index === 0) {
+                startSOP();
+            } else {
+                showStep(targetStep.title, targetStep.description, targetStep.buttons, targetStep.note);
+            }
         }
 
         // 人工站分支
@@ -309,7 +327,6 @@
                 ],
                 '如與特報、排名、極端值或輿情相關，先與<strong class="red">預報中心</strong>(分機1234)討論是否關閉165。'
             );
-            breadcrumbHistory.push('人工站異常類型');
         }
 
         function externalDataAbnormal() {
@@ -322,7 +339,6 @@
                     { label: '單項儀器或多模組觀測數值異常', action: 'singleMultiAbnormal()' }
                 ]
             );
-            breadcrumbHistory.push('對外資料異常細分');
         }
 
         function multiModuleSingle() {
@@ -332,7 +348,6 @@
                 [],
                 '影響官網天氣符號。<br><br><strong>儀器故障處理流程(原定SOP)</strong><br>1. 需觀察時，氣象要素關閉狀態設為「<strong>2</strong>：儀器調校中」<br>2. 確認故障後，關閉感測器，於<strong>ACOS系統</strong>申請報修'
             );
-            breadcrumbHistory.push('處理步驟');
         }
 
         function multiModuleWorking() {
@@ -341,7 +356,6 @@
                 '將故障感應器關閉，申請報修(不更動165)。',
                 []
             );
-            breadcrumbHistory.push('處理步驟');
         }
 
         function singleMultiAbnormal() {
@@ -351,7 +365,6 @@
                 [],
                 '風異常時，<strong>165</strong>可一併關閉平均風、陣風、最大平均風、最大陣風；溫度異常時，<strong>165</strong>可一併關閉溫度、最高溫、最低溫。'
             );
-            breadcrumbHistory.push('處理步驟');
         }
 
         function dataSpike() {
@@ -364,7 +377,6 @@
                     { label: '導致LSR事件發布', action: 'spikeLSR()' }
                 ]
             );
-            breadcrumbHistory.push('資料單點突跳細分');
         }
 
         function spikeAffectRanking() {
@@ -373,7 +385,6 @@
                 '1. 請先將該狀況與<strong class="red">預報中心</strong>(分機1234)討論，決議是否關閉官網上該項狀態。<br>2. 如須關閉，請將該項相關**極值要素狀態**關閉為「<strong>3</strong>」(儀器維修中)24小時至3日後再開啟；其他無影響的要素可至<strong>165[觀測資料]</strong>選項手動修改該筆突跳觀測資料為<strong>-999「無觀測」</strong>後開啟狀態為「<strong>1</strong>」(正常)，並將過程處理情形<strong class="red">通報監測席</strong>。',
                 []
             );
-            breadcrumbHistory.push('處理步驟');
         }
 
         function spikeAffectWeather() {
@@ -382,7 +393,6 @@
                 '1. 如與特報發布、極端值或輿情相關，請先將該狀況與<strong class="red">預報中心</strong>(分機1234)討論，決議是否關閉官網上該項狀態。<br>2. 如須關閉，請關閉該氣象要素狀態為「<strong>2</strong>」(儀器調校中)，經檢視儀器正常、後續資料正確後，至<strong>165[觀測資料]</strong>選項手動修改該筆錯誤觀測資料為<strong>-999「無觀測」</strong>，則可開啟測站狀態為「<strong>1</strong>」(正常)，並將過程處理情形<strong class="red">通報監測席</strong>。',
                 []
             );
-            breadcrumbHistory.push('處理步驟');
         }
 
         function spikeLSR() {
@@ -391,7 +401,6 @@
                 '如為手動通報，請各外站選擇[<strong>不處理</strong>]，如已自動通報者，請各外站協助轉知受供單位，依A或B狀態至<strong>165</strong>修改狀態後，<strong class="red">通報監測席</strong>。',
                 []
             );
-            breadcrumbHistory.push('處理步驟');
         }
 
         function dataMismatch() {
@@ -400,7 +409,6 @@
                 '如主要儀器故障，備援儀器正常，可自<strong>ACOS系統</strong>感應器維護管理切換該項來源設定，欲修正過去的資料區間需透過手動補整後，資料才會以新設定的儀器來源做計算。',
                 []
             );
-            breadcrumbHistory.push('處理步驟');
         }
 
         function noExternalImpact() {
@@ -409,7 +417,6 @@
                 '自行排除問題或於<strong>ACOS群組</strong>請相關廠商協助，<strong class="green">無須通報</strong>。',
                 []
             );
-            breadcrumbHistory.push('處理步驟');
         }
 
         function dataInterruptManual() {
@@ -423,7 +430,6 @@
                 ],
                 '若只有單一氣象要素中斷，則只關該氣象要素狀態。如需修改<strong>165</strong>資料，尤其更動為<strong>-999「無觀測」</strong>，請務必確認後再送出。'
             );
-            breadcrumbHistory.push('資料中斷細分');
         }
 
         function interruptWeather() {
@@ -432,7 +438,6 @@
                 '1. 請先將該狀況與<strong class="red">預報中心</strong>(分機1234)討論，決議是否關閉官網上該項狀態。<br>2. 如須關閉，將測站狀態/單項氣象要素關為「<strong>2</strong>」(儀器調校中)，立即報修，並<strong class="red">通報監測席</strong>。',
                 []
             );
-            breadcrumbHistory.push('處理步驟');
         }
 
         function interrupt20Min() {
@@ -441,7 +446,6 @@
                 '<strong class="red">監測席</strong>將通知請各站自行或於<strong>ACOS群組</strong>請廠商協助排除狀況，如各站自行發現處理須<strong class="red">通報監測席</strong>。',
                 []
             );
-            breadcrumbHistory.push('處理步驟');
         }
 
         function interruptOffDuty() {
@@ -450,7 +454,6 @@
                 '<strong class="red">監測席</strong>將代為處理，並於各站上班時通知協助處理。',
                 []
             );
-            breadcrumbHistory.push('處理步驟');
         }
 
         // 非人工站分支
@@ -468,7 +471,6 @@
                 ],
                 '如遇非人工站資料異常或中斷，請先行比對鄰近站點資訊、ARMTS2資料及檢視報修紀錄後再行<strong class="red">通報</strong>。<br><strong>一律由<strong class="red">監測席</strong>開關165</strong>。'
             );
-            breadcrumbHistory.push('非人工站異常類型');
         }
 
         function dataInterruptAuto() {
@@ -481,7 +483,6 @@
                 ],
                 '<strong><span style="color: red;">監測席</span></strong>遇資料中斷作業辦法：5小時以上將留意；6小時以上，將關為「<strong>2</strong>」(儀器調校中)後繼續觀察；24小時以上，將關為「<strong>3</strong>」(儀器維修中)後繼續觀察。<br><br><strong>非人工站連續中斷通報時限</strong><br>• 「連續」中斷超過「2」小時後再<strong class="red">通報</strong>； 2小時內中斷<strong class="green">不納入評分</strong><br>• <strong class="red">通報</strong>請具體說明時間點，避免寫「資料異常」或「資料中斷」'
             );
-            breadcrumbHistory.push('資料中斷細分');
         }
 
         function singleInterrupt2H() {
@@ -491,7 +492,6 @@
                 [],
                 '站點類型：<strong>自維站</strong>（氣象站同仁到場確認原因）、<strong>合約站</strong>（自動觀測科視事件決定是否申請報修或委託氣象站同仁先行到場確認）、<strong>叫修站</strong>（監測管制科協助報修）。'
             );
-            breadcrumbHistory.push('處理步驟');
         }
 
         function massInterrupt() {
@@ -500,7 +500,6 @@
                 '可能為上游中繼站或網路問題，<strong class="red">通報監測席</strong>。',
                 []
             );
-            breadcrumbHistory.push('處理步驟');
         }
 
         function dataIntermittent() {
@@ -509,7 +508,6 @@
                 '單一測站24小時測報率低於80% (測報率=有效(有資料)筆數/總筆數*100%)，<strong class="red">通報監測席</strong>。<br><br><strong>資料斷續/缺漏判定標準</strong><br>• 依官網24小時測報率判斷，<strong class="red">低於80%才通報</strong><br>• 十分鐘1筆站點(如農業站)，缺漏29筆(含)以上可通報<br>• 每小時1筆站點(如自動站)，缺漏5筆(含)以上可通報<br>• 通報時請註明測報率，如「XX站過去24小時測報率約XX%」<br>• 資料斷續通報一天一站限通報一筆',
                 []
             );
-            breadcrumbHistory.push('處理步驟');
         }
 
         function dataAbnormalAuto() {
@@ -518,7 +516,6 @@
                 '經比對維修紀錄，發現已報修但官網資料未關閉或報修已結案但官網資料未開啟；若因先前雨量資料中斷，資料恢復而累積於後(爆量)者；或<strong>165</strong>關站後，官網仍有該站資料顯示(最新天氣、雨量圖等)，<strong class="red">通報監測席</strong>。若資料短時間震盪，無法確認異常者，先觀察，確認為異常後<strong class="red">通報監測席</strong>。',
                 []
             );
-            breadcrumbHistory.push('處理步驟');
         }
 
         function bullseye() {
@@ -528,7 +525,6 @@
                 [],
                 '<strong>牛眼現象</strong>：降雨期間單一(或極少量)測站累積雨量值較鄰近站有差2個色階以上偏高或偏低。狀況A-E：A(有降雨，累積雨量0，易產生牛眼現象)、B(降雨量明顯偏少)、C(降雨量明顯偏多，不一定異常，待觀察)、D(無降雨，降雨量明顯偏多，不一定異常，但亦可能為維護倒水測試的假雨量)、E(資料突跳，地震發生可能造成多站同時突跳)。'
             );
-            breadcrumbHistory.push('處理步驟');
         }
 
         function lsrAuto() {
@@ -537,7 +533,6 @@
                 '如為手動通報，請各外站選擇[<strong>不處理</strong>]，如已自動通報者，請各外站協助轉知受供單位，並<strong class="red">通報監測席</strong>。其將依狀況判定是否通知預報中心。',
                 []
             );
-            breadcrumbHistory.push('處理步驟');
         }
 
         function codisAbnormal() {
@@ -550,7 +545,6 @@
                     { label: '資料數值異常', action: 'codisValueAbnormal()' }
                 ]
             );
-            breadcrumbHistory.push('CODIS異常細分');
         }
 
         function codisSingleMiss() {
@@ -559,7 +553,6 @@
                 '原始資料可能即為缺值，<strong class="green">無需處理</strong>。',
                 []
             );
-            breadcrumbHistory.push('處理步驟');
         }
 
         function codisPeriodMiss() {
@@ -568,7 +561,6 @@
                 '先查詢是否有報修關站紀錄，若無，可<strong class="red">通報監測席</strong>協助補整。',
                 []
             );
-            breadcrumbHistory.push('處理步驟');
         }
 
         function codisValueAbnormal() {
@@ -577,7 +569,6 @@
                 '<strong class="red">通報監測席</strong>協助處理。',
                 []
             );
-            breadcrumbHistory.push('處理步驟');
         }
 
         function showOtherDocs() {
@@ -590,7 +581,7 @@
                         ▶ 轉型後，各站作業席分為：<br>
                         (1)監測預報席，負責執行系統和資料的監控、網頁開關操作、異常初級處置及轉介。<br>
                         • 應熟悉監控作業下之各項監控作業、操作方法、災害性天氣通報系統(LSR)事件處理、異常判斷、各項異常狀況之通報處理及追蹤管控等步驟。<br>
-                        • 監控各項資訊設備之作業軟、硬體，確保系統正常運作。<br>
+                        • 控各項資訊設備之作業軟、硬體，確保系統正常運作。<br>
                         • 定時檢視官網資料之正確性，如最新天氣、雨量及溫度排行榜、雷達回波圖、10分鐘/小時雨量、累積雨量圖、整點小時雨量、風速觀測、紫外線觀測、即時閃電、QPlus劇烈天氣監測系統等。<br>
                         • 交接及追蹤處理任何地面站及自動站已發生異常或已通報之事件，直至恢復正常。<br>
                         • 若遇異常事件，無法判斷處理過程，可於通報群組或聯繫署本部監測科尋求幫助。<br>
@@ -678,15 +669,11 @@
                 `,
                 []
             );
-            breadcrumbHistory.push('標準作業SOP與附註');
         }
 
         // Initialize on page load
         document.addEventListener('DOMContentLoaded', () => {
             startSOP();
-            // This is to correctly initialize the breadcrumbs on first load
-            historyStack.pop(); 
-            breadcrumbHistory.pop();
         });
     </script>
 </body>
